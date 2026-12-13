@@ -1,4 +1,4 @@
-import type { Type } from './fields.js';
+import type { Field, Type } from './fields.js';
 import type { Relation } from './relations.js';
 import type { Filter } from './filter.js';
 
@@ -15,6 +15,7 @@ export type FieldOverview = {
 	note: string | null;
 	validation: Filter | null;
 	alias: boolean;
+	repeaterFields?: Field[];
 };
 
 export type CollectionsOverview = {

@@ -1,7 +1,7 @@
 import type { SchemaInspector } from '@wbce-d9/schema';
 import { createInspector } from '@wbce-d9/schema';
-import type { Filter, SchemaOverview } from '@wbce-d9/types';
-import { parseJSON, toArray } from '@wbce-d9/utils';
+import type { Field, Filter, SchemaOverview } from '@wbce-d9/types';
+import { getRepeaterFields, parseJSON, toArray } from '@wbce-d9/utils';
 import type { Knex } from 'knex';
 import { mapValues } from 'lodash-es';
 import { getSchemaCache, setSchemaCache } from '../cache.js';
@@ -126,8 +126,10 @@ async function getDatabaseSchema(database: Knex, schemaInspector: SchemaInspecto
 					special: string;
 					note: string | null;
 					validation: string | Record<string, any> | null;
+					interface?: string | null;
+					options?: string | Record<string, any> | null;
 				}[]
-			>('id', 'collection', 'field', 'special', 'note', 'validation')
+			>('id', 'collection', 'field', 'special', 'note', 'validation', 'interface', 'options')
 			.from('directus_fields')),
 		...systemFieldRows,
 	].filter((field) => (field.special ? toArray(field.special) : []).includes('no-data') === false);
@@ -159,6 +161,18 @@ async function getDatabaseSchema(database: Knex, schemaInspector: SchemaInspecto
 			note: field.note,
 			alias: existing?.alias ?? true,
 			validation: (validation as Filter) ?? null,
+			...(type === 'json' && ['list', 'inline-repeater-interface'].includes(field.interface ?? '')
+				? {
+						repeaterFields: getRepeaterFields({
+							collection: field.collection,
+							type,
+							meta: {
+								interface: field.interface,
+								options: typeof field.options === 'string' ? parseJSON(field.options) : field.options,
+							},
+						} as unknown as Field),
+				  }
+				: {}),
 		};
 	}
 

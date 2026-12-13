@@ -121,6 +121,19 @@ Here are step-by-step instructions on how to filter by Fields in other Collectio
 3. Select a Field from this related Collection.
 4. Set the Operator and Value as desired.
 
+## Repeater fields
+
+On MySQL 8, expand a repeater in the filter field picker to select one of its configured scalar child fields. For
+example, **Accompanied by → Name → contains → Cohen** matches a record when any repeater entry has a matching name.
+Operators and inputs use the child field's type and configured choices.
+
+Each condition independently matches any entry, including negative conditions. Two conditions joined with AND can match
+different entries. Empty or null repeaters do not match child conditions; use the repeater's own null filter to check
+the whole field. A child null filter matches a missing key or JSON null inside an existing entry.
+
+Built-in repeaters and the inline repeater interface are supported. Nested repeaters, arbitrary JSON objects, sorting by
+children, and other database engines are not supported. Filtering requires read access to the parent repeater field.
+
 ## Unfilterable Fields
 
 ![Unfilterable Fields](https://cdn.directus.io/docs/v9/app-guide/filters/filters-20220303A/unfilterable-fields-20220303A.webp)

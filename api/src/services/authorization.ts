@@ -312,6 +312,14 @@ export class AuthorizationService {
 								(result[parentCollection] || (result[parentCollection] = new Set())).add(filterKey);
 							}
 
+							// Repeater children are JSON keys, not fields in a related collection.
+							// Access to the root JSON field has already been required above.
+							const fieldCollection = collection || parentCollection;
+
+							if (fieldCollection && schema.collections[fieldCollection]?.fields[filterKey]?.repeaterFields) {
+								return result;
+							}
+
 							if (typeof filterValue === 'object') {
 								// Parent collection is undefined when we process the top level filter
 								if (!parentCollection) parentCollection = collection;

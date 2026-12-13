@@ -36,6 +36,7 @@
 import { FieldNode, useFieldTree } from '@/composables/use-field-tree';
 import { useFieldsStore } from '@/stores/fields';
 import { Field } from '@wbce-d9/types';
+import { getRepeaterFields } from '@wbce-d9/utils';
 import { debounce, isNil } from 'lodash';
 import { computed, ref, toRefs, unref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -47,6 +48,7 @@ interface Props {
 	disabledFields?: string[];
 	includeFunctions?: boolean;
 	includeRelations?: boolean;
+	includeRepeaterFields?: boolean;
 	relationalFieldSelectable?: boolean;
 	allowSelectAll?: boolean;
 }
@@ -56,6 +58,7 @@ const props = withDefaults(defineProps<Props>(), {
 	disabledFields: () => [],
 	includeFunctions: false,
 	includeRelations: true,
+	includeRepeaterFields: false,
 	relationalFieldSelectable: true,
 	allowSelectAll: false,
 });
@@ -64,13 +67,17 @@ const emit = defineEmits(['add']);
 
 const fieldsStore = useFieldsStore();
 
-const { collection, includeRelations } = toRefs(props);
+const { collection, includeRelations, includeRepeaterFields } = toRefs(props);
 
 const fieldsCount = computed(() => fieldsStore.getFieldsForCollection(collection.value)?.length ?? 0);
 
 const search = ref('');
 
-const { treeList: treeListOriginal, loadFieldRelations, refresh } = useFieldTree(collection, undefined, filter);
+const {
+	treeList: treeListOriginal,
+	loadFieldRelations,
+	refresh,
+} = useFieldTree(collection, undefined, filter, includeRepeaterFields);
 
 const debouncedRefresh = debounce(() => refresh(), 250);
 
@@ -119,7 +126,11 @@ function filter(field: Field, parent?: FieldNode): boolean {
 		? fieldsStore.getFieldGroupChildren(field.collection, field.field)
 		: fieldsStore.getFieldsForCollection(field.schema!.foreign_key_table);
 
-	return children?.some((field) => matchesSearch(field)) || matchesSearch(field);
+	return (
+		children?.some((field) => matchesSearch(field)) ||
+		(includeRepeaterFields.value && getRepeaterFields(field).some(matchesSearch)) ||
+		matchesSearch(field)
+	);
 
 	function matchesSearch(field: Field) {
 		return (

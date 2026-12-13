@@ -8,6 +8,7 @@ import { translate } from '@/utils/translate-object-values';
 import { unexpectedError } from '@/utils/unexpected-error';
 import formatTitle from '@wbce-d9/format-title';
 import { DeepPartial, Field, FieldRaw, Relation } from '@wbce-d9/types';
+import { getRepeaterFields } from '@wbce-d9/utils';
 import { isEqual, isNil, merge, omit, orderBy } from 'lodash';
 import { nanoid } from 'nanoid';
 import { defineStore } from 'pinia';
@@ -343,6 +344,12 @@ export const useFieldsStore = defineStore({
 		getRelationalField(collection: string, fields: string) {
 			const relationsStore = useRelationsStore();
 			const [field, ...path] = fields.split('.');
+
+			const parent = this.getField(collection, field);
+
+			if (parent?.type === 'json') {
+				return path.length === 1 ? getRepeaterFields(parent).find((child) => child.field === path[0]) || null : null;
+			}
 
 			if (field.includes(':')) {
 				const [_, collection] = field.split(':');

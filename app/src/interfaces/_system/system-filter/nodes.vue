@@ -28,6 +28,7 @@
 								:collection="collection"
 								:field="field"
 								include-functions
+								include-repeater-fields
 								:include-relations="includeRelations"
 								:relational-field-selectable="relationalFieldSelectable"
 								:allow-select-all="false"
@@ -299,7 +300,7 @@ function updateComparator(index: number, operator: keyof FieldFilterOperator) {
 
 function updateField(index: number, newField: string) {
 	const nodeInfo = filterInfo.value[index];
-	const oldFieldInfo = fieldsStore.getField(props.collection, nodeInfo.name);
+	const oldFieldInfo = fieldsStore.getField(props.collection, nodeInfo.isField ? nodeInfo.field : nodeInfo.name);
 	const newFieldInfo = fieldsStore.getField(props.collection, newField);
 
 	if (nodeInfo.isField === false) return;

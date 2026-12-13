@@ -44,6 +44,7 @@
 					v-if="collectionRequired"
 					:collection="collection"
 					include-functions
+					include-repeater-fields
 					:include-relations="includeRelations"
 					:relational-field-selectable="relationalFieldSelectable"
 					:allow-select-all="false"

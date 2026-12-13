@@ -20,6 +20,7 @@ import { getColumnPath } from './get-column-path.js';
 import { getColumn } from './get-column.js';
 import { getRelationInfo } from './get-relation-info.js';
 import { stripFunction } from './strip-function.js';
+import { applyRepeaterFilter } from './apply-repeater-filter.js';
 
 // @ts-ignore
 import { customAlphabet } from 'nanoid/non-secure';
@@ -425,6 +426,46 @@ export function applyFilter(
 			const { relation, relationType } = getRelationInfo(relations, collection, pathRoot);
 
 			const { operator: filterOperator, value: filterValue } = getOperation(key, value);
+
+			// Stop following relations at a JSON field; the remaining keys are virtual repeater children.
+			let repeaterCollection = collection;
+			let repeaterHandled = false;
+
+			for (let index = 0; index < filterPath.length - 1; index++) {
+				const fieldKey = filterPath[index]!;
+				const repeaterField = schema.collections[repeaterCollection]?.fields[fieldKey];
+
+				if (repeaterField?.type === 'json') {
+					const column =
+						index === 0
+							? `${collection}.${fieldKey}`
+							: getColumnPath({
+									path: filterPath.slice(0, index + 1),
+									collection,
+									aliasMap,
+									relations,
+									schema,
+							  }).columnPath;
+
+					let childFilter = value;
+					for (let nested = 1; nested <= index; nested++) childFilter = childFilter[filterPath[nested]!];
+					applyRepeaterFilter(knex, dbQuery, column, repeaterField, childFilter, logical);
+					repeaterHandled = true;
+					break;
+				}
+
+				const { relation, relationType } = getRelationInfo(relations, repeaterCollection, fieldKey.split(':')[0]!);
+				if (!relation) break;
+
+				repeaterCollection =
+					relationType === 'a2o'
+						? fieldKey.split(':')[1]!
+						: relationType === 'm2o'
+						? relation.related_collection!
+						: relation.collection;
+			}
+
+			if (repeaterHandled) continue;
 
 			if (
 				filterPath.length > 1 ||

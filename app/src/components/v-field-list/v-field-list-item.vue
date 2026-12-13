@@ -101,7 +101,7 @@ const emit = defineEmits(['add']);
 const { t } = useI18n();
 
 const supportedFunctions = computed(() => {
-	if (!props.includeFunctions || props.field.group) return [];
+	if (!props.includeFunctions || props.field.group || props.field.repeaterChild) return [];
 	return getFunctionsForType(props.field.type);
 });
 

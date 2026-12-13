@@ -1051,3 +1051,33 @@ test('Returns tree list for M2A with multiple related collections', () => {
 		},
 	]);
 });
+
+test('expands configured repeater children only when enabled for filters', () => {
+	const store = useFieldsStore();
+
+	store.fields = [
+		{
+			collection: 'a',
+			field: 'guests',
+			name: 'Guests',
+			type: 'json',
+			meta: { interface: 'list', options: { fields: [{ field: 'name', name: 'Name', type: 'string' }] } },
+		},
+	] as Field[];
+
+	expect(useFieldTree(ref('a')).treeList.value[0].children).toBeUndefined();
+	const { treeList } = useFieldTree(ref('a'), undefined, undefined, ref(true));
+
+	expect(treeList.value[0].children).toEqual([
+		expect.objectContaining({
+			name: 'Name',
+			key: 'guests.name',
+			path: 'guests.name',
+			type: 'string',
+			repeaterChild: true,
+		}),
+	]);
+
+	expect(store.getField('a', 'guests.name')).toEqual(expect.objectContaining({ field: 'name', type: 'string' }));
+	expect(store.getField('a', 'guests.unknown')).toBeNull();
+});

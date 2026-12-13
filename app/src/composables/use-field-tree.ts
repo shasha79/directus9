@@ -1,7 +1,7 @@
 import { useFieldsStore } from '@/stores/fields';
 import { useRelationsStore } from '@/stores/relations';
 import { Field, Relation, Type } from '@wbce-d9/types';
-import { getRelationType } from '@wbce-d9/utils';
+import { getRelationType, getRepeaterFields } from '@wbce-d9/utils';
 import { isNil } from 'lodash';
 import { Ref, ref, watch } from 'vue';
 
@@ -16,6 +16,7 @@ export type FieldNode = {
 	children?: FieldNode[];
 	group?: boolean;
 	_loading?: boolean;
+	repeaterChild?: boolean;
 };
 
 export type FieldTreeContext = {
@@ -27,7 +28,8 @@ export type FieldTreeContext = {
 export function useFieldTree(
 	collection: Ref<string | null>,
 	inject?: Ref<{ fields: Field[]; relations: Relation[] } | null>,
-	filter: (field: Field, parent?: FieldNode) => boolean = () => true
+	filter: (field: Field, parent?: FieldNode) => boolean = () => true,
+	includeRepeaterFields: Ref<boolean> = ref(false)
 ): FieldTreeContext {
 	const fieldsStore = useFieldsStore();
 	const relationsStore = useRelationsStore();
@@ -35,7 +37,7 @@ export function useFieldTree(
 	const treeList = ref<FieldNode[]>([]);
 	const visitedPaths = ref<Set<string>>(new Set());
 
-	watch(() => collection.value, refresh, { immediate: true });
+	watch([collection, includeRepeaterFields], refresh, { immediate: true });
 
 	return { treeList, loadFieldRelations, refresh };
 
@@ -77,6 +79,28 @@ export function useFieldTree(
 		const { relationType, relatedCollections } = getRelationTypeAndRelatedCollections(field);
 		const pathContext = parent?.path ? parent.path + '.' : '';
 		const keyContext = parent?.key ? parent.key + '.' : '';
+
+		const repeaterFields = includeRepeaterFields.value ? getRepeaterFields(field) : [];
+
+		if (repeaterFields.length > 0) {
+			return {
+				name: field.name,
+				field: field.field,
+				collection: field.collection,
+				key: keyContext + field.field,
+				path: pathContext + field.field,
+				type: field.type,
+				children: repeaterFields.map((child) => ({
+					name: child.name,
+					field: child.field,
+					collection: field.collection,
+					type: child.type,
+					key: keyContext + field.field + '.' + child.field,
+					path: pathContext + field.field + '.' + child.field,
+					repeaterChild: true,
+				})),
+			};
+		}
 
 		if (field?.meta?.special?.includes('group')) {
 			const node: FieldNode = {
